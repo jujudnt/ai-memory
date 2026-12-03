@@ -35,7 +35,7 @@ Les conversations Claude Web, Cowork et Design qui ne sont pas présentes dans l
 3. Sur macOS, vous pouvez placer `AI Memory.app` où vous le souhaitez. Le dossier **Applications** reste recommandé pour l'organisation, mais il n'est pas obligatoire.
 4. Ouvrez AI Memory.
 
-La version macOS est signée avec un certificat Apple Developer ID et notarialisée par Apple.
+Le téléchargement macOS cible les Mac Apple Silicon. Il est signé avec un certificat Apple Developer ID et notarialisé par Apple. Le téléchargement Windows cible les PC x64 et son exécutable est distribué sans signature Windows.
 
 ### 1. Activer la collecte
 
@@ -100,8 +100,8 @@ Le MCP permet à vos assistants IA d'interroger AI Memory. Il ne s'agit pas d'un
 
 1. Ouvrez AI Memory.
 2. Cliquez sur l'icône **Réglages** en haut à droite.
-3. Dans **MCP pour Codex et Claude**, cliquez sur **Activer**.
-4. Fermez complètement puis relancez Codex, Claude Desktop et VS Code.
+3. Dans **MCP pour Codex et Claude**, vérifiez les clients détectés. Cliquez sur **Activer** si des clients sont à configurer.
+4. Après l’activation, fermez complètement puis relancez les clients concernés.
 
 Le bouton installe automatiquement AI Memory dans tous les clients détectés sur cet ordinateur :
 
@@ -114,7 +114,7 @@ Le bouton installe automatiquement AI Memory dans tous les clients détectés su
 
 Ces configurations pointent vers la copie autonome `~/.ai-memory/bin/ai-memory-cli`, jamais vers l'emplacement de l'application. Vous pouvez donc déplacer AI Memory après l'activation. Sous Windows, cette copie est placée dans `%LOCALAPPDATA%\AI Memory\bin`. Les clients absents sont ignorés ; avoir uniquement Claude ou uniquement Codex est suffisant. `CODEX_HOME` et `CLAUDE_CONFIG_DIR` sont respectés lorsqu'ils sont définis dans l'environnement de l'application.
 
-L'installation dans un client n'installe pas automatiquement le MCP dans les autres : le bouton AI Memory configure en une fois tous ceux qui sont présents. Si vous installez plus tard un nouveau client, cliquez sur **Réparer** (ou **Activer** si le MCP n'est pas encore configuré). Après une mise à jour depuis une version antérieure à `0.4.18`, utilisez également ce bouton pour migrer l'ancienne configuration et le composant de sauvegarde cloud.
+Si vous installez un nouveau client, AI Memory affiche les clients déjà configurés et ceux à activer. **Réparer** reste disponible quand tous les clients détectés sont configurés. Utilisez aussi cette action après une mise à jour depuis une version antérieure à `0.4.18` pour migrer l’ancienne configuration et le composant de sauvegarde cloud.
 
 #### Vérifier que le MCP est connecté
 
@@ -403,7 +403,7 @@ Claude Web, Cowork, and Design conversations that are not available in local fil
 3. On macOS, `AI Memory.app` can be kept anywhere. **Applications** is still recommended for organization, but it is not required.
 4. Open AI Memory.
 
-The macOS release is signed with an Apple Developer ID certificate and notarized by Apple.
+The macOS download is built for Apple Silicon Macs. It is signed with an Apple Developer ID certificate and notarized by Apple. The Windows download is built for x64 PCs and ships with an unsigned Windows executable.
 
 ### 1. Enable collection
 
@@ -468,8 +468,8 @@ MCP lets your AI clients query AI Memory. It is not a separate chat application.
 
 1. Open AI Memory.
 2. Click the **Settings** icon in the top-right corner.
-3. Under **MCP pour Codex et Claude**, click **Activer**.
-4. Fully quit and restart Codex, Claude Desktop, and VS Code.
+3. Under **MCP pour Codex et Claude**, check the detected clients. Click **Activer** (Enable) if any clients need setup.
+4. After enabling MCP, fully quit and restart the affected clients.
 
 The button configures every supported client detected on that computer:
 
@@ -482,7 +482,7 @@ The button configures every supported client detected on that computer:
 
 These configurations point to the standalone copy at `~/.ai-memory/bin/ai-memory-cli`, never to the application location. You can therefore move AI Memory after enabling it. On Windows, the copy is installed under `%LOCALAPPDATA%\AI Memory\bin`. Missing clients are skipped; using only Claude or only Codex is supported. `CODEX_HOME` and `CLAUDE_CONFIG_DIR` are respected when present in the application's environment.
 
-Installing MCP in one client does not install it in the others by itself. The AI Memory button handles all clients currently installed. If you install another client later, click **Réparer** (Repair), or **Activer** (Enable) if MCP has not been configured yet. After upgrading from a version older than `0.4.18`, use this button as well to migrate the previous configuration and cloud backup component.
+If you install a new client, AI Memory shows which clients are already configured and which still need setup. **Réparer** (Repair) is available when every detected client is configured. Use it after upgrading from a version older than `0.4.18` to migrate the previous configuration and cloud backup component.
 
 #### Verify the MCP connection
 

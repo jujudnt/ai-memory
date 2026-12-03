@@ -720,6 +720,7 @@ function render(data) {
   const configured = storage.cloud_sync === "configured";
   const installed = data.watcher_service?.installed;
   const healthy = health.state === "running";
+  const starting = health.state === "starting";
   $("#health-badge").dataset.state = health.state;
   $("#health-label").textContent = health.label;
   $("#conversation-count").textContent = (
@@ -734,7 +735,7 @@ function render(data) {
   $("#app-version").textContent = data.version ? `Version ${data.version}` : "";
   const retention = data.retention || {};
   $("#cleanup-size").textContent = retention.last_run_at
-    ? `${size(retention.freed_bytes)} retir\u00e9s du Mac ${elapsed(retention.last_run_at)}`
+    ? `${size(retention.freed_bytes)} retirés de cet appareil ${elapsed(retention.last_run_at)}`
     : data.cleanup?.last_run_at
       ? `${size(data.cleanup.freed_bytes)} lib\u00e9r\u00e9s ${elapsed(data.cleanup.last_run_at)}`
     : "En attente";
@@ -744,16 +745,22 @@ function render(data) {
     watcher.last_error ||
     (health.state === "stale"
       ? `Aucune collecte confirm\u00e9e depuis ${date(watcher.last_success_at || watcher.started_at)}`
-      : `Scan ${elapsed(watcher.last_success_at)}`);
-  $("#watcher-enable").hidden = healthy && !!installed;
-  $("#watcher-enable").textContent = ["error", "stale"].includes(health.state)
+      : watcher.last_success_at
+        ? `Scan ${elapsed(watcher.last_success_at)}`
+        : "Aucune collecte effectuée");
+  $("#watcher-enable").hidden = !!installed && (healthy || starting);
+  $("#watcher-enable").textContent = ["error", "stale"].includes(health.state) || (installed && !watcher.running)
     ? "R\u00e9parer" : watcher.running
     ? "Automatiser"
     : "Activer";
   $("#autostart-status").textContent = installed
-    ? "Service install\u00e9"
+    ? healthy
+      ? "Collecte automatique active"
+      : starting
+        ? health.label
+        : health.label || "Service installé"
     : "Non configur\u00e9e";
-  $("#autostart-enable").hidden = !!installed && healthy;
+  $("#autostart-enable").hidden = !!installed && (healthy || starting);
   $("#autostart-check").hidden = !installed || !healthy;
   $("#autostart-enable").textContent = installed ? "R\u00e9parer" : "Activer";
   const mcpClients = Object.values(data.mcp_clients || {}).filter(
@@ -765,13 +772,13 @@ function render(data) {
   const missingMcpClients = mcpClients
     .filter((client) => !client.configured)
     .map((client) => client.label);
-  $("#mcp-status").textContent = data.mcp_configured
-    ? `Configur\u00e9 pour ${readyMcpClients.join(", ")}`
-    : missingMcpClients.length
-      ? `\u00c0 activer pour ${missingMcpClients.join(", ")}`
-      : "Non configur\u00e9";
-  $("#mcp-enable").hidden = false;
-  $("#mcp-enable").textContent = data.mcp_configured ? "R\u00e9parer" : "Activer";
+  const mcpStatus = [
+    readyMcpClients.length ? `Déjà configuré pour ${readyMcpClients.join(", ")}.` : "",
+    missingMcpClients.length ? `À activer pour ${missingMcpClients.join(", ")}.` : "",
+  ].filter(Boolean).join(" ") || "Aucun client compatible détecté sur cet appareil.";
+  if ($("#mcp-status").textContent !== mcpStatus) $("#mcp-status").textContent = mcpStatus;
+  $("#mcp-enable").hidden = mcpClients.length === 0;
+  $("#mcp-enable").textContent = missingMcpClients.length ? "Activer" : "Réparer";
   $("#menubar-setting").hidden = !data.menubar_available;
   if (!themePending) applyTheme(data.theme || "system");
   $("#menubar-login").checked = !!data.menubar_login;

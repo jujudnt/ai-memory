@@ -415,7 +415,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path == "/api/install-mcp":
             result = install_all_mcp_configs()
-            self._send_json({"message": result.message + " Relancez les clients concernés.", "result": asdict(result)})
+            message = result.message
+            if result.path and result.changed:
+                message += " Relancez les clients concernés."
+            self._send_json({"message": message, "result": asdict(result)})
             return
         self.send_error(HTTPStatus.NOT_FOUND)
 
@@ -476,7 +479,7 @@ def codex_mcp_configured() -> bool:
         config = tomllib.loads((Path(os.environ.get("CODEX_HOME", "~/.codex")).expanduser() / "config.toml").read_text(encoding="utf-8"))
         server = config.get("mcp_servers", {}).get("ai-memory", {})
         return bool(server.get("command")) and server.get("enabled", True)
-    except (OSError, ValueError):
+    except (OSError, ValueError, AttributeError):
         return False
 
 
@@ -490,7 +493,7 @@ def claude_desktop_mcp_configured(config_path: Path | None = None) -> bool:
             and server.get("command") == expected.get("command")
             and server.get("args", []) == expected.get("args", [])
         )
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, AttributeError):
         return False
 
 
@@ -507,7 +510,7 @@ def vscode_mcp_configured(config_path: Path | None = None) -> bool:
             and server.get("command") == expected.get("command")
             and server.get("args", []) == expected.get("args", [])
         )
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, AttributeError):
         return False
 
 
