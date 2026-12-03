@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import tomllib
 
 
 async def check_mcp(executable: str, env: dict) -> None:
@@ -38,7 +39,9 @@ def main() -> None:
     with TemporaryDirectory(prefix="ai-memory-packaged-test-") as directory:
         root = Path(directory)
         env = {**os.environ, "HOME": directory, "USERPROFILE": directory,
-               "APPDATA": str(root / "appdata"), "XDG_CONFIG_HOME": str(root / "config"),
+               "APPDATA": str(root / "appdata"), "LOCALAPPDATA": str(root / "localappdata"),
+               "XDG_CONFIG_HOME": str(root / "config"),
+               "AI_MEMORY_VSCODE_MCP_CONFIG": str(root / "vscode" / "mcp.json"),
                "AI_MEMORY_HOME": str(root / "memory"), "CODEX_HOME": str(root / "codex"),
                "CLAUDE_CONFIG_DIR": str(root / "claude")}
         source = root / "codex" / "sessions" / "smoke.jsonl"
@@ -56,7 +59,17 @@ def main() -> None:
         status = json.loads(run("doctor"))
         assert status["conversation_count"] == 1, status
         assert status["watcher"]["last_error"] is None, status
-        asyncio.run(asyncio.wait_for(check_mcp(executable, env), timeout=60))
+        assert json.loads(run("install-mcp"))["changed"]
+        codex_config_path = Path(env["CODEX_HOME"]) / "config.toml"
+        codex_config = codex_config_path.read_text(encoding="utf-8")
+        server = tomllib.loads(codex_config)["mcp_servers"]["ai-memory"]
+        installed_helper = Path(server["command"])
+        assert installed_helper.is_relative_to(root) and installed_helper.is_file()
+        assert installed_helper != Path(executable)
+        assert server["args"] == ["mcp-server"]
+        assert not json.loads(run("install-mcp"))["changed"]
+        assert codex_config_path.read_text(encoding="utf-8") == codex_config
+        asyncio.run(asyncio.wait_for(check_mcp(str(installed_helper), env), timeout=60))
         # Use the shipped executable on both sides of an isolated shared folder:
         # import -> upload -> receive -> search, then repeat without duplication.
         other = {**env, "AI_MEMORY_HOME": str(root / "second memory"), "CODEX_HOME": str(root / "other codex")}
@@ -99,7 +112,7 @@ def main() -> None:
             status = json.loads(run("doctor", environment=environment))
             assert status["conversation_count"] == 2, status
             assert not list((Path(environment["AI_MEMORY_HOME"]) / "archive/raw").rglob("*.gz"))
-    print("Packaged CLI, watcher, MCP search, two-device sync, deduplication and local retention passed.")
+    print("Packaged CLI, watcher, repeatable MCP setup and search, two-device sync, deduplication and local retention passed.")
 
 
 if __name__ == "__main__":

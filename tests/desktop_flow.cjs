@@ -16,6 +16,41 @@ const base = {
   health: { state: 'running', label: 'Collecte en continu' }, watcher: {},
   recent_conversations: [], job: {}, icloud_auth: {},
 };
+assert.equal(el('mcp-enable').hidden, true);
+for (const status_icon_platform of ['mac', 'windows']) {
+  const firstLaunch = {...base, status_icon_platform,
+    health: {state: 'stopped', label: 'Collecte inactive'}, storage: {}};
+  w.render(firstLaunch);
+  assert.equal(el('watcher-enable').textContent, 'Activer');
+  assert.equal(el('watcher-enable').hidden, false);
+  assert.equal(el('autostart-status').textContent, 'Non configurée');
+  assert.match(el('mcp-status').textContent, /Aucun client compatible détecté/);
+  assert.equal(el('mcp-enable').hidden, true);
+
+  const codex = {label: 'Codex', available: true, configured: false};
+  const claude = {label: 'Claude Desktop', available: true, configured: false};
+  w.render({...firstLaunch, mcp_clients: {codex}});
+  assert.equal(el('mcp-status').textContent, 'À activer pour Codex.');
+  assert.equal(el('mcp-enable').textContent, 'Activer');
+  assert.equal(el('mcp-enable').hidden, false);
+
+  codex.configured = true;
+  w.render({...firstLaunch, mcp_clients: {codex, claude}});
+  assert.equal(el('mcp-status').textContent, 'Déjà configuré pour Codex. À activer pour Claude Desktop.');
+  assert.equal(el('mcp-enable').textContent, 'Activer');
+
+  claude.configured = true;
+  w.render({...firstLaunch, mcp_clients: {codex, claude}});
+  assert.equal(el('mcp-status').textContent, 'Déjà configuré pour Codex, Claude Desktop.');
+  assert.equal(el('mcp-enable').textContent, 'Réparer');
+  assert.equal(el('mcp-enable').disabled, false);
+
+  w.render({...firstLaunch, watcher: {running: true}, watcher_service: {installed: true},
+    health: {state: 'starting', label: 'Premier scan en cours'}});
+  assert.equal(el('autostart-status').textContent, 'Premier scan en cours');
+  assert.equal(el('watcher-enable').hidden, true);
+  assert.equal(el('autostart-enable').hidden, true);
+}
 w.render({...base, icloud_auth: {status: 'needs_2fa'}});
 assert.equal(el('icloud-credentials').hidden, true);
 assert.equal(el('icloud-2fa-label').hidden, false);

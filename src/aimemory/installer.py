@@ -71,7 +71,10 @@ def install_mcp_config(
     pattern = re.compile(
         rf"(?ms)^\[mcp_servers\.{re.escape(server_name)}\]\n.*?(?=^\[|\Z)"
     )
-    if pattern.search(existing):
+    current = pattern.search(existing)
+    if current and current.group().rstrip() == block.rstrip():
+        return InstallResult(False, "MCP config already up to date.", str(config_path))
+    if current:
         updated = pattern.sub(lambda match: block.rstrip() + "\n\n", existing)
     else:
         prefix = existing.rstrip() + "\n\n" if existing.strip() else ""
@@ -101,9 +104,9 @@ def install_all_mcp_configs(
     changed = runtime_changed or any(result.changed for _, result in results)
     clients = ", ".join(name for name, _ in results)
     message = "Aucun client compatible détecté." if not results else (
-        f"MCP config installed for {clients}."
+        f"MCP configuré pour {clients}."
         if changed
-        else f"MCP config already up to date for {clients}."
+        else f"MCP déjà configuré pour {clients}."
     )
     paths = "; ".join(f"{name}: {result.path}" for name, result in results if result.path)
     return InstallResult(changed, message, paths)
